@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dino Dash: Dino World</title>
 <style>
-:root{--ink:#183047;--green:#35b96b;--gold:#ffd34e;--deep:#123047}
+:root{--ink:#183047;--green:#35b96b;--gold:#ffd34e}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 10%,#fff 0 3%,transparent 18%),linear-gradient(160deg,#72d7ff,#e8fbff 55%,#a8e8a9);font-family:system-ui,Arial,sans-serif;color:var(--ink);display:flex;justify-content:center;align-items:center;padding:14px}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,#8fe3ff,#e6f9ff 58%,#b9edbd);font-family:system-ui,Arial,sans-serif;color:var(--ink);display:flex;justify-content:center;align-items:center;padding:14px}
 #app{width:min(100%,1000px);background:#fff;border:4px solid #24435a;border-radius:22px;box-shadow:0 12px 0 #24435a;padding:18px}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 h1{margin:0;font-size:clamp(26px,5vw,42px);color:#1c6d49;text-shadow:2px 2px #b6f0c8}
@@ -19,18 +19,13 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #167044}
 button.alt{background:#347ca8;box-shadow:0 4px 0 #20506e}
 button.gold{background:#e9a91c;box-shadow:0 4px 0 #986b0c;color:#263547}
 button:disabled{opacity:.45;cursor:not-allowed}
-#gameWrap{position:relative;margin:12px auto 8px;max-width:1100px;overflow:hidden;border-radius:18px;box-shadow:0 10px 24px #173b5030;background:#9de7ff}
-canvas{display:block;width:100%;height:auto;touch-action:none;border:4px solid #24435a;border-radius:14px;background:#a6e8ff;}
+#gameWrap{position:relative;margin:12px auto 8px;max-width:900px}
+canvas{display:block;width:100%;height:auto;touch-action:none;border:4px solid #24435a;border-radius:14px;background:#a6e8ff}
 #hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:850;margin:8px auto;max-width:900px}
 #overlay{position:absolute;inset:4px;border-radius:10px;background:#183047cc;color:white;display:none;align-items:center;justify-content:center;flex-direction:column;padding:15px;text-align:center}
 #overlay.show{display:flex}
 #overlay h2{font-size:clamp(26px,5vw,42px);margin:4px}
 .small{font-size:14px;opacity:.85}
-canvas:fullscreen,
-canvas:-webkit-full-screen{display:block;background:#a6e8ff;width:100vw;height:100vh;max-width:100vw;max-height:100vh;aspect-ratio:900/390;object-fit:contain;border:0;border-radius:0;margin:0}
-
-
-
 .cards{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:15px 0}
 .card{border:2px solid #c7e4d1;border-radius:14px;padding:12px;min-width:135px;background:#f5fff7}
 .card.selected{border:3px solid #24a65b;background:#e4ffeb}
@@ -205,49 +200,23 @@ $("overlay").classList.remove("show");showScreen("home");save()
 }
 
 function toggleFullscreen(){
- const canvas=$("c");
- const enter=canvas.requestFullscreen||canvas.webkitRequestFullscreen;
- const exit=document.exitFullscreen||document.webkitExitFullscreen;
- if(document.fullscreenElement||document.webkitFullscreenElement){
-   try{
-     if(exit) exit.call(document);
-     else $("toast").textContent="Your browser does not support exiting fullscreen.";
-   }catch(err){
-     $("toast").textContent="Couldn't exit fullscreen: "+err.name;
-   }
-   return;
- }
- if(!enter){
-   $("toast").textContent="Fullscreen isn't supported in this browser.";
-   return;
- }
- try{
-   const result=enter.call(canvas);
-   if(result&&typeof result.catch==="function"){
-     result.catch(err=>{
-       $("toast").textContent="Fullscreen blocked ("+err.name+"). Open this HTML file directly in Chrome, then click Full Screen again.";
-     });
-   }
- }catch(err){
-   $("toast").textContent="Fullscreen blocked ("+err.name+"). Open this HTML file directly in Chrome, then click Full Screen again.";
- }
+let el=$("app");
+if(!document.fullscreenElement){el.requestFullscreen?.()}
+else document.exitFullscreen?.()
 }
 
-function syncFullscreenButton(){
- const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
- const b=[...document.querySelectorAll("#game button")].find(x=>x.textContent.includes("FULL SCREEN")||x.textContent.includes("EXIT FULL"));
- if(b)b.textContent=active?"⛶ EXIT FULL SCREEN":"⛶ FULL SCREEN";
-}
-document.addEventListener("fullscreenchange",syncFullscreenButton);
-document.addEventListener("webkitfullscreenchange",syncFullscreenButton);
+document.addEventListener("fullscreenchange",()=>{
+let b=[...document.querySelectorAll("#game button")].find(x=>x.textContent.includes("FULL SCREEN")||x.textContent.includes("EXIT FULL"));
+if(b)b.textContent=document.fullscreenElement?"⛶ EXIT FULL SCREEN":"⛶ FULL SCREEN"
+});
 
 document.addEventListener("keydown",e=>{
 if(e.code==="Escape"){
-if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+if(document.fullscreenElement){document.exitFullscreen()}
 else if(running){if(paused)resumeGame();else pauseGame()}
 return
 }
- if(e.code==="Space"||e.code==="ArrowUp"){e.preventDefault();jump()}
+if(e.code==="Space"||e.code==="ArrowUp"){e.preventDefault();jump()}
 if(e.code==="ArrowDown")duckStart()
 });
 
@@ -441,44 +410,56 @@ if(running)raf=requestAnimationFrame(loop)
 }
 
 function drawDinosaur(){
- const t=performance.now()/1000;
- const airborne=player.y<291;
- const jumpAmount=Math.max(0,292-player.y);
- const baseY=player.y+34;
- const heightOffGround=Math.max(0,292-player.y);
- const style=dinos[data.selected]||dinos[0];
- const body=style.color, accent=style.spike;
- const stride=airborne?Math.sin(t*13)*5:Math.sin(t*17)*10;
- ctx.save();ctx.globalAlpha=Math.max(.10,1-heightOffGround/240);
- ctx.fillStyle="#173e32";ctx.beginPath();ctx.ellipse(player.x,337,Math.max(10,29-heightOffGround*.08),5,0,0,Math.PI*2);ctx.fill();ctx.restore();
- ctx.save();ctx.translate(player.x,ducking?baseY+8:baseY);
- if(ducking){ctx.scale(1.12,.62);ctx.translate(0,22)}else if(airborne){ctx.rotate(-Math.min(.2,jumpAmount/700))}
- ctx.scale(1,airborne?1.04:1+Math.sin(t*18)*.018);
- ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-20,-24);ctx.quadraticCurveTo(-44,-39,-65,-31);ctx.quadraticCurveTo(-50,-17,-37,-10);ctx.closePath();ctx.fill();
- ctx.strokeStyle="#173f37";ctx.lineWidth=2;ctx.stroke();
- ctx.beginPath();ctx.ellipse(-2,-21,34,24,-.08,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#d9efb0";ctx.beginPath();ctx.ellipse(5,-10,22,10,.05,0,Math.PI*2);ctx.fill();
- ctx.fillStyle=body;ctx.beginPath();ctx.roundRect(12,-55,22,39,10);ctx.fill();ctx.beginPath();ctx.arc(29,-57,19,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(43,-48,17,10,-.08,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle="#24533a";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(31,-40);ctx.quadraticCurveTo(42,-36,54,-43);ctx.stroke();
- ctx.fillStyle="#183047";ctx.beginPath();ctx.arc(51,-51,2,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(34,-63,7,8,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#172b3a";ctx.beginPath();ctx.arc(36,-62,3.5,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(37,-64,1.2,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle="#244b36";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(27,-72);ctx.lineTo(39,-73);ctx.stroke();
- ctx.fillStyle=accent;for(let i=0;i<5;i++){const x=-25+i*12;ctx.beginPath();ctx.moveTo(x,-39);ctx.quadraticCurveTo(x+3,-54,x+10,-48);ctx.lineTo(x+12,-36);ctx.closePath();ctx.fill()}
- ctx.strokeStyle="#246446";ctx.lineWidth=6;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(16,-22);ctx.quadraticCurveTo(23,-15,27,-20);ctx.stroke();
- ctx.strokeStyle="#245d3b";ctx.lineWidth=8;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-13,-5);ctx.lineTo(-16+stride,5);ctx.lineTo(-27+stride,5);ctx.stroke();ctx.beginPath();ctx.moveTo(9,-5);ctx.lineTo(13-stride,5);ctx.lineTo(23-stride,5);ctx.stroke();
- ctx.strokeStyle="#b4e58a";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-27+stride,5);ctx.lineTo(-22+stride,5);ctx.moveTo(23-stride,5);ctx.lineTo(28-stride,5);ctx.stroke();
- ctx.restore();
+const t=performance.now()/1000;
+const airborne=player.y<291;
+const jumpAmount=Math.max(0,292-player.y);
+const squash=airborne?1:1+Math.sin(t*18)*.025;
+const baseY=player.y+34;
+const heightOffGround=Math.max(0,292-player.y);
+
+ctx.save();
+ctx.globalAlpha=Math.max(.12,1-heightOffGround/260);
+ctx.fillStyle="#24533a";
+ctx.beginPath();ctx.ellipse(player.x,333,Math.max(10,28-heightOffGround*.07),5,0,0,Math.PI*2);ctx.fill();
+ctx.restore();
+
+ctx.save();
+ctx.translate(player.x,ducking?baseY+8:baseY);
+if(ducking){ctx.scale(1.12,.62);ctx.translate(0,22)}
+else if(airborne){ctx.rotate(-Math.min(.22,jumpAmount/650))}
+ctx.scale(squash,airborne?1.04:1);
+
+const dinoStyle=dinos[data.selected]||dinos[0];
+const body=dinoStyle.color;
+
+ctx.fillStyle=body;
+ctx.beginPath();ctx.moveTo(-22,-23);ctx.lineTo(-55,-38);ctx.lineTo(-43,-10);ctx.closePath();ctx.fill();
+ctx.beginPath();ctx.ellipse(-2,-20,31,22,0,0,Math.PI*2);ctx.fill();
+ctx.beginPath();ctx.roundRect(12,-52,17,35,8);ctx.fill();
+ctx.beginPath();ctx.arc(28,-53,17,0,Math.PI*2);ctx.fill();
+ctx.beginPath();ctx.ellipse(41,-48,13,9,-.1,0,Math.PI*2);ctx.fill();
+
+ctx.fillStyle=dinoStyle.spike;
+for(let i=0;i<4;i++){
+ctx.beginPath();ctx.moveTo(-21+i*12,-37);ctx.lineTo(-15+i*12,-50);ctx.lineTo(-7+i*12,-36);ctx.fill()
 }
+
+ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(33,-58,5,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#172b3a";ctx.beginPath();ctx.arc(35,-58,2.4,0,Math.PI*2);ctx.fill();
+ctx.beginPath();ctx.arc(50,-50,1.8,0,Math.PI*2);ctx.fill();
+
+ctx.strokeStyle="#245d3b";ctx.lineWidth=7;ctx.lineCap="round";
+const swing=airborne?Math.sin(t*13)*8:Math.sin(t*17)*9;
+ctx.beginPath();ctx.moveTo(-14,-5);ctx.lineTo(-17+swing,4);ctx.lineTo(-25+swing,4);ctx.stroke();
+ctx.beginPath();ctx.moveTo(8,-5);ctx.lineTo(12-swing,4);ctx.lineTo(19-swing,4);ctx.stroke();
+ctx.restore()
+}
+
 function draw(){
 let w=900,h=390;
 ctx.clearRect(0,0,w,h);
 let sky=["#a5e8ff","#ffdca0","#c9e8ff","#ffb18d","#ffe4a8","#a9e8c2","#9de4f2","#d8c9ff","#172b55","#ffc9a4"][(level-1)%10];
-let skyGrad=ctx.createLinearGradient(0,0,0,h);
- skyGrad.addColorStop(0,sky);skyGrad.addColorStop(.72,"#e5f8df");skyGrad.addColorStop(1,"#b4e6a1");
- ctx.fillStyle=skyGrad;ctx.fillRect(0,0,w,h);
- ctx.save();ctx.globalAlpha=.72;ctx.fillStyle="#fff7c2";ctx.beginPath();ctx.arc(760,82,35,0,Math.PI*2);ctx.fill();
- ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(760,82,58,0,Math.PI*2);ctx.fill();ctx.restore();
+ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
 
 ctx.fillStyle="#ffffff99";
 for(let i=0;i<5;i++){
@@ -488,16 +469,11 @@ ctx.arc(x+28,80+(i%2)*35,31,0,Math.PI*2);
 ctx.arc(x+58,75+(i%2)*35,22,0,Math.PI*2);ctx.fill()
 }
 
-ctx.fillStyle="#8bb9a0";ctx.beginPath();ctx.moveTo(0,252);
- for(let x=0;x<=900;x+=45)ctx.lineTo(x,205+Math.sin((x+worldOffset*.12)/105)*22);
- ctx.lineTo(900,390);ctx.lineTo(0,390);ctx.fill();
- ctx.fillStyle="#75c879";ctx.beginPath();ctx.moveTo(0,270);
+ctx.fillStyle="#75c879";ctx.beginPath();ctx.moveTo(0,270);
 for(let x=0;x<=900;x+=30)ctx.lineTo(x,255+Math.sin((x+worldOffset*.35)/90)*17);
 ctx.lineTo(900,390);ctx.lineTo(0,390);ctx.fill();
 
-let groundGrad=ctx.createLinearGradient(0,330,0,390);
- groundGrad.addColorStop(0,"#83d65d");groundGrad.addColorStop(1,"#4b9b42");
- ctx.fillStyle=groundGrad;ctx.fillRect(0,330,900,60);
+ctx.fillStyle="#6cbd58";ctx.fillRect(0,330,900,60);
 ctx.fillStyle="#397e3d";ctx.fillRect(0,330,900,7);
 ctx.strokeStyle="#b4e58a";ctx.lineWidth=3;
 for(let x=-(worldOffset%45);x<900;x+=45){
@@ -548,3 +524,4 @@ draw();
 </script>
 </body>
 </html>
+
